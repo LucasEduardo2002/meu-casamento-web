@@ -1632,6 +1632,101 @@
   border-color: var(--accent-olive);
 }
 
+.btn-edit {
+  background-color: rgba(197, 160, 89, 0.14);
+  color: var(--gold-dark);
+  border: 1px solid rgba(197, 160, 89, 0.3);
+}
+
+.btn-edit:hover {
+  background-color: var(--gold-primary);
+  color: #ffffff;
+  border-color: var(--gold-primary);
+}
+
+.admin-inline-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.admin-currency-prefix {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.admin-inline-input {
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--gold-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--text-dark);
+  background-color: #ffffff;
+  outline: none;
+  min-width: 180px;
+  box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.15);
+}
+
+.admin-inline-price-input {
+  min-width: 90px;
+  width: 95px;
+}
+
+.btn-inline-save {
+  background-color: rgba(110, 130, 104, 0.16);
+  color: var(--accent-olive);
+  border: 1px solid rgba(110, 130, 104, 0.35);
+  padding: 5px 8px;
+}
+
+.btn-inline-save:hover:not(:disabled) {
+  background-color: var(--accent-olive);
+  color: #ffffff;
+  border-color: var(--accent-olive);
+}
+
+.btn-inline-cancel {
+  background-color: #f3f1ee;
+  color: var(--text-muted);
+  border: 1px solid #ded8cf;
+  padding: 5px 8px;
+}
+
+.btn-inline-cancel:hover:not(:disabled) {
+  background-color: #d9534f;
+  color: #ffffff;
+  border-color: #d9534f;
+}
+
+.admin-price-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.btn-inline-trigger {
+  background: transparent;
+  border: none;
+  color: var(--gold-dark);
+  opacity: 0.65;
+  padding: 3px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-inline-trigger:hover {
+  opacity: 1;
+  background-color: rgba(197, 160, 89, 0.15);
+}
+
 .btn-admin-footer:hover {
   opacity: 1 !important;
   color: var(--gold-dark) !important;

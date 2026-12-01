@@ -21,7 +21,8 @@ import {
   UserCheck,
   UserX,
   RotateCcw,
-  MessageSquare
+  MessageSquare,
+  Pencil
 } from 'lucide-react';
 import './App.css';
 import { generatePixCode } from './utils/pix';
@@ -69,7 +70,7 @@ export const DEFAULT_GUESTS_LIST = [
   'Matheus Felinto',
   'Layana e Fabiano',
   'Diolange Maria e Wanderley',
-  'Maria Beatriz',
+  'Maria Beatriz e Francisquinha',
   'Jéssica e Fabrício',
   'Tio Augusto e família',
   'Tio Antônio e Rosa',
@@ -235,6 +236,12 @@ function App() {
   const [adminGiftFilter, setAdminGiftFilter] = useState<'all' | 'claimed' | 'confirmed' | 'available'>('all');
   const [selectedAdminMessageGuest, setSelectedAdminMessageGuest] = useState<GuestItem | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [editingGuestId, setEditingGuestId] = useState<number | null>(null);
+  const [editingGuestName, setEditingGuestName] = useState('');
+  const [savingGuestId, setSavingGuestId] = useState<number | null>(null);
+  const [editingGiftId, setEditingGiftId] = useState<number | null>(null);
+  const [editingGiftPrice, setEditingGiftPrice] = useState('');
+  const [savingGiftId, setSavingGiftId] = useState<number | null>(null);
 
   // Constants
   const PIX_KEY = '84988014439';
@@ -877,6 +884,122 @@ function App() {
     }
   };
 
+  const parseBRLInput = (raw: string): number => {
+    const cleaned = raw.replace(/[R$\s]/g, '').trim();
+    if (!cleaned) return NaN;
+    if (cleaned.includes(',') && cleaned.includes('.')) {
+      return parseFloat(cleaned.replace(/\./g, '').replace(',', '.'));
+    }
+    if (cleaned.includes(',')) {
+      return parseFloat(cleaned.replace(',', '.'));
+    }
+    return parseFloat(cleaned);
+  };
+
+  const startEditingGuest = (guest: GuestItem) => {
+    const currentName = guest.name || `${guest.firstname || ''} ${guest.lastname || ''}`.trim();
+    setEditingGuestId(guest.id);
+    setEditingGuestName(currentName);
+  };
+
+  const cancelEditingGuest = () => {
+    setEditingGuestId(null);
+    setEditingGuestName('');
+  };
+
+  const handleAdminSaveGuestName = async (rsvpId: number) => {
+    const trimmed = editingGuestName.trim();
+    if (!trimmed) {
+      showToast('O nome do convidado não pode ficar vazio.');
+      return;
+    }
+
+    setSavingGuestId(rsvpId);
+    try {
+      const response = await fetch(`${API_BASE_URL}/users-module/${rsvpId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name: trimmed }),
+      });
+
+      if (response.ok) {
+        const updated: GuestItem = await response.json();
+        setGuestsList(prev => prev.map(g => (g.id === rsvpId ? updated : g)));
+        setAdminRsvps(prev => prev.map(g => (g.id === rsvpId ? updated : g)));
+        setEditingGuestId(null);
+        setEditingGuestName('');
+        showToast('Nome do convidado atualizado com sucesso!');
+      } else {
+        throw new Error('Erro ao atualizar nome do convidado.');
+      }
+    } catch (err) {
+      console.warn('API indisponível, atualizando nome localmente.', err);
+      setGuestsList(prev =>
+        prev.map(g => (g.id === rsvpId ? { ...g, name: trimmed, firstname: trimmed, lastname: '' } : g))
+      );
+      setAdminRsvps(prev =>
+        prev.map(g => (g.id === rsvpId ? { ...g, name: trimmed, firstname: trimmed, lastname: '' } : g))
+      );
+      setEditingGuestId(null);
+      setEditingGuestName('');
+      showToast('Nome do convidado atualizado localmente.');
+    } finally {
+      setSavingGuestId(null);
+    }
+  };
+
+  const startEditingGiftPrice = (gift: GiftItem) => {
+    const num = typeof gift.price === 'number' ? gift.price : parseFloat(String(gift.price));
+    setEditingGiftId(gift.id);
+    setEditingGiftPrice(isNaN(num) ? '' : num.toFixed(2).replace('.', ','));
+  };
+
+  const cancelEditingGiftPrice = () => {
+    setEditingGiftId(null);
+    setEditingGiftPrice('');
+  };
+
+  const handleAdminSaveGiftPrice = async (giftId: number) => {
+    const parsedPrice = parseBRLInput(editingGiftPrice);
+    if (isNaN(parsedPrice) || parsedPrice < 0) {
+      showToast('Informe um preço válido (ex: 150,00).');
+      return;
+    }
+
+    const roundedPrice = Math.round(parsedPrice * 100) / 100;
+    setSavingGiftId(giftId);
+    try {
+      const response = await fetch(`${API_BASE_URL}/gifts/${giftId}/price`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ price: roundedPrice }),
+      });
+
+      if (response.ok) {
+        showToast('Preço do presente atualizado com sucesso!');
+        setEditingGiftId(null);
+        setEditingGiftPrice('');
+        await fetchGifts();
+      } else {
+        throw new Error('Erro ao atualizar preço do presente.');
+      }
+    } catch (err) {
+      console.warn('API indisponível, atualizando preço localmente.', err);
+      setGifts(prev =>
+        prev.map(g => (g.id === giftId ? { ...g, price: roundedPrice } : g))
+      );
+      setEditingGiftId(null);
+      setEditingGiftPrice('');
+      showToast('Preço do presente atualizado localmente.');
+    } finally {
+      setSavingGiftId(null);
+    }
+  };
+
   // Show Toast Message
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -1200,7 +1323,48 @@ function App() {
                       .map(rsvp => (
                         <tr key={rsvp.id}>
                           <td>{rsvp.id}</td>
-                          <td><strong>{rsvp.name || `${rsvp.firstname || ''} ${rsvp.lastname || ''}`.trim()}</strong></td>
+                          <td>
+                            {editingGuestId === rsvp.id ? (
+                              <div className="admin-inline-edit">
+                                <input
+                                  type="text"
+                                  className="admin-inline-input"
+                                  value={editingGuestName}
+                                  onChange={e => setEditingGuestName(e.target.value)}
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleAdminSaveGuestName(rsvp.id);
+                                    } else if (e.key === 'Escape') {
+                                      cancelEditingGuest();
+                                    }
+                                  }}
+                                  autoFocus
+                                  disabled={savingGuestId === rsvp.id}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleAdminSaveGuestName(rsvp.id)}
+                                  className="btn-action btn-inline-save"
+                                  title="Salvar nome"
+                                  disabled={savingGuestId === rsvp.id}
+                                >
+                                  <Check size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={cancelEditingGuest}
+                                  className="btn-action btn-inline-cancel"
+                                  title="Cancelar edição"
+                                  disabled={savingGuestId === rsvp.id}
+                                >
+                                  <X size={14} />
+                                </button>
+                              </div>
+                            ) : (
+                              <strong>{rsvp.name || `${rsvp.firstname || ''} ${rsvp.lastname || ''}`.trim()}</strong>
+                            )}
+                          </td>
                           <td>
                             <span className={`status-badge ${rsvp.confirmed_presence ? 'status-confirmed' : 'status-declined'}`}>
                               {rsvp.confirmed_presence ? 'Confirmado' : 'Pendente'}
@@ -1258,6 +1422,14 @@ function App() {
                           </td>
                           <td>
                             <div style={{ display: 'flex', gap: '6px' }}>
+                              <button
+                                type="button"
+                                onClick={() => startEditingGuest(rsvp)}
+                                className="btn-action btn-edit"
+                                title="Editar nome do convidado"
+                              >
+                                <Pencil size={15} />
+                              </button>
                               {rsvp.confirmed_presence && (
                                 <button
                                   onClick={() => handleAdminResetRsvp(rsvp.id, rsvp.name || rsvp.firstname || '')}
@@ -1356,7 +1528,61 @@ function App() {
                         <tr key={g.id}>
                           <td>{g.id}</td>
                           <td><strong>{g.name}</strong></td>
-                          <td>{formatBRL(g.price)}</td>
+                          <td>
+                            {editingGiftId === g.id ? (
+                              <div className="admin-inline-edit">
+                                <span className="admin-currency-prefix">R$</span>
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  className="admin-inline-input admin-inline-price-input"
+                                  value={editingGiftPrice}
+                                  onChange={e => setEditingGiftPrice(e.target.value)}
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleAdminSaveGiftPrice(g.id);
+                                    } else if (e.key === 'Escape') {
+                                      cancelEditingGiftPrice();
+                                    }
+                                  }}
+                                  placeholder="0,00"
+                                  autoFocus
+                                  disabled={savingGiftId === g.id}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleAdminSaveGiftPrice(g.id)}
+                                  className="btn-action btn-inline-save"
+                                  title="Salvar preço"
+                                  disabled={savingGiftId === g.id}
+                                >
+                                  <Check size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={cancelEditingGiftPrice}
+                                  className="btn-action btn-inline-cancel"
+                                  title="Cancelar edição"
+                                  disabled={savingGiftId === g.id}
+                                >
+                                  <X size={14} />
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="admin-price-display">
+                                <span>{formatBRL(g.price)}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => startEditingGiftPrice(g)}
+                                  className="btn-inline-trigger"
+                                  title="Editar preço"
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                              </div>
+                            )}
+                          </td>
                           <td>
                             <span className={`status-badge status-${g.status}`}>
                               {g.status === 'available' ? 'Disponível' : g.status === 'claimed' ? 'Reservado' : 'Confirmado'}
@@ -1397,7 +1623,15 @@ function App() {
                             {g.payment_method === 'pix' ? 'PIX' : g.payment_method === 'external_purchase' ? 'Loja Externa' : '-'}
                           </td>
                           <td>
-                            <div style={{ display: 'flex', gap: '8px' }}>
+                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                              <button
+                                type="button"
+                                onClick={() => startEditingGiftPrice(g)}
+                                className="btn-action btn-edit"
+                                title="Editar preço do presente"
+                              >
+                                <Pencil size={14} /> Preço
+                              </button>
                               {(g.status === 'claimed' || g.status === 'confirmed') && (
                                 <button
                                   onClick={() => handleAdminUnclaim(g.id, g.name)}
@@ -1416,7 +1650,6 @@ function App() {
                                   Confirmar
                                 </button>
                               )}
-                              {g.status === 'available' && <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Sem ações</span>}
                             </div>
                           </td>
                         </tr>
