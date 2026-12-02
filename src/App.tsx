@@ -530,10 +530,10 @@ function App() {
         },
         {
           id: 36.00,
-          name: 'Sapateira Organizadora',
-          description: 'Sapateira organizadora.',
-          price: 136.50,
-          image_url: 'https://images.unsplash.com/photo-1478887011962-709960f8ced8?q=80&w=300&auto=format&fit=crop',
+          name: 'Mesa de cabeceira',
+          description: 'Mesa de cabeceira para o quarto.',
+          price: 300.00,
+          image_url: '/Lista-presentes/mesa_cabeceira.jpg',
           status: 'available',
         },
         {
