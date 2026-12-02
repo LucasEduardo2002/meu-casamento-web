@@ -124,6 +124,7 @@ export const DEFAULT_GUESTS_LIST = [
   'Márcia e Zé',
   'Milena Araújo',
   'Tia Gorete',
+  'Natália e Itamiran',
 ];
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -1158,19 +1159,13 @@ function App() {
       grouped[gift.name].push(gift);
     }
 
-    return Object.keys(grouped).map(name => {
-      const items = grouped[name];
-      const availableItem = items.find(item => item.status === 'available' && item.available_quantity !== 0);
-      if (availableItem) return availableItem;
-
-      const claimedItem = items.find(item => item.status === 'claimed');
-      if (claimedItem) return { ...claimedItem, status: 'claimed' } as GiftItem;
-
-      const confirmedItem = items.find(item => item.status === 'confirmed');
-      if (confirmedItem) return { ...confirmedItem, status: 'confirmed' } as GiftItem;
-
-      return { ...items[0], status: 'claimed' } as GiftItem;
-    });
+    return Object.keys(grouped)
+      .map(name => {
+        const items = grouped[name];
+        const availableItem = items.find(item => item.status === 'available' && item.available_quantity !== 0);
+        return availableItem || null;
+      })
+      .filter((item): item is GiftItem => item !== null);
   }, [gifts]);
 
   // Filter gifts by price
