@@ -125,6 +125,7 @@ export const DEFAULT_GUESTS_LIST = [
   'Milena Araújo',
   'Tia Gorete',
   'Natália e Itamiran',
+  'Moacir',
 ];
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
