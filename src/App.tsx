@@ -684,11 +684,39 @@ function App() {
         },
         {
           id: 54.00,
-          name: 'operação lua de mel',
+          name: 'Operação Lua de Mel',
           description: 'Ajude os noivos a curtirem a lua de mel com qualquer valor ou cotas.',
-          price: 105.00,
+          price: 100.00,
           image_url: '/Lista-presentes/operacao_lua_de_mel.png',
           status: 'available',
+          available_quantity: -1,
+        },
+        {
+          id: 57.00,
+          name: 'Operação Lua de Mel',
+          description: 'Ajude os noivos a curtirem a lua de mel com qualquer valor ou cotas.',
+          price: 150.00,
+          image_url: '/Lista-presentes/operacao_lua_de_mel_praia.jpg',
+          status: 'available',
+          available_quantity: -1,
+        },
+        {
+          id: 58.00,
+          name: 'Operação Lua de Mel',
+          description: 'Ajude os noivos a curtirem a lua de mel com qualquer valor ou cotas.',
+          price: 200.00,
+          image_url: '/Lista-presentes/operacao_lua_de_mel_pordosol.jpg',
+          status: 'available',
+          available_quantity: -1,
+        },
+        {
+          id: 59.00,
+          name: 'Operação Lua de Mel',
+          description: 'Ajude os noivos a curtirem a lua de mel com qualquer valor ou cotas.',
+          price: 300.00,
+          image_url: '/Lista-presentes/operacao_lua_de_mel_noite.jpg',
+          status: 'available',
+          available_quantity: -1,
         }
       ]);
     }
@@ -1150,19 +1178,20 @@ function App() {
     }
   };
 
-  // Group gifts by name to support limits without displaying them
+  // Group gifts by name + image_url to support limits and multiple options with the same name
   const groupedGifts = React.useMemo(() => {
     const grouped: Record<string, GiftItem[]> = {};
     for (const gift of gifts) {
-      if (!grouped[gift.name]) {
-        grouped[gift.name] = [];
+      const groupKey = `${gift.name}__${gift.image_url || ''}`;
+      if (!grouped[groupKey]) {
+        grouped[groupKey] = [];
       }
-      grouped[gift.name].push(gift);
+      grouped[groupKey].push(gift);
     }
 
     return Object.keys(grouped)
-      .map(name => {
-        const items = grouped[name];
+      .map(key => {
+        const items = grouped[key];
         const availableItem = items.find(item => item.status === 'available' && item.available_quantity !== 0);
         return availableItem || null;
       })
