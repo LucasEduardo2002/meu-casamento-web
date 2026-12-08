@@ -516,10 +516,10 @@ function App() {
         },
         {
           id: 33.00,
-          name: 'Fruteira de Mesa',
-          description: 'Fruteira para mesa.',
+          name: 'Fruteira de Chão',
+          description: 'Fruteira de chão com 3 cestos para organizar frutas e legumes na cozinha.',
           price: 80.00,
-          image_url: 'https://images.unsplash.com/photo-1605280179505-db8b72e318b7?q=80&w=300&auto=format&fit=crop',
+          image_url: '/Lista-presentes/fruteira_chao.jpg',
           status: 'available',
         },
         {
