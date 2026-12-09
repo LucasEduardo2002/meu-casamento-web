@@ -22,7 +22,8 @@ import {
   UserX,
   RotateCcw,
   MessageSquare,
-  Pencil
+  Pencil,
+  UserPlus
 } from 'lucide-react';
 import './App.css';
 import { generatePixCode } from './utils/pix';
@@ -238,6 +239,8 @@ function App() {
   const [adminGiftFilter, setAdminGiftFilter] = useState<'all' | 'claimed' | 'confirmed' | 'available'>('all');
   const [selectedAdminMessageGuest, setSelectedAdminMessageGuest] = useState<GuestItem | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [newGuestName, setNewGuestName] = useState('');
+  const [addingGuest, setAddingGuest] = useState(false);
   const [editingGuestId, setEditingGuestId] = useState<number | null>(null);
   const [editingGuestName, setEditingGuestName] = useState('');
   const [savingGuestId, setSavingGuestId] = useState<number | null>(null);
@@ -926,6 +929,68 @@ function App() {
     return parseFloat(cleaned);
   };
 
+  const handleAdminAddGuest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newGuestName.trim();
+    if (!trimmed) {
+      showToast('Digite o nome do convidado para adicionar.');
+      return;
+    }
+
+    const alreadyExists = adminRsvps.some(
+      g => (g.name || g.firstname || '').trim().toLowerCase() === trimmed.toLowerCase()
+    );
+    if (alreadyExists) {
+      showToast(`"${trimmed}" já está na lista de convidados.`);
+      return;
+    }
+
+    setAddingGuest(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/users-module`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: trimmed,
+          confirmed_presence: false,
+        }),
+      });
+
+      if (response.ok) {
+        const created: GuestItem = await response.json();
+        setGuestsList(prev => [...prev, created]);
+        setAdminRsvps(prev => [...prev, created]);
+        setNewGuestName('');
+        showToast(`Convidado "${trimmed}" adicionado com sucesso!`);
+      } else if (response.status === 409) {
+        showToast(`"${trimmed}" já está na lista de convidados.`);
+      } else {
+        throw new Error('Erro ao adicionar convidado.');
+      }
+    } catch (err) {
+      console.warn('API indisponível, adicionando convidado localmente.', err);
+      const nextId = adminRsvps.reduce((max, g) => Math.max(max, g.id), 0) + 1;
+      const localGuest: GuestItem = {
+        id: nextId,
+        name: trimmed,
+        firstname: trimmed,
+        lastname: '',
+        confirmed_presence: false,
+        has_absentees: false,
+        absent_names: null,
+        confirmed_at: null,
+      };
+      setGuestsList(prev => [...prev, localGuest]);
+      setAdminRsvps(prev => [...prev, localGuest]);
+      setNewGuestName('');
+      showToast(`Convidado "${trimmed}" adicionado localmente.`);
+    } finally {
+      setAddingGuest(false);
+    }
+  };
+
   const startEditingGuest = (guest: GuestItem) => {
     const currentName = guest.name || `${guest.firstname || ''} ${guest.lastname || ''}`.trim();
     setEditingGuestId(guest.id);
@@ -1280,6 +1345,28 @@ function App() {
                   <div className="admin-stat-label">Pendentes</div>
                 </div>
               </div>
+
+              <form onSubmit={handleAdminAddGuest} className="admin-add-guest-form">
+                <div className="admin-add-guest-input-wrap">
+                  <UserPlus size={16} className="admin-add-guest-icon" />
+                  <input
+                    type="text"
+                    className="admin-add-guest-input"
+                    placeholder="Adicionar novo convidado ou família (ex: Maria e João)..."
+                    value={newGuestName}
+                    onChange={e => setNewGuestName(e.target.value)}
+                    disabled={addingGuest}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn-admin-add-guest"
+                  disabled={addingGuest || !newGuestName.trim()}
+                >
+                  <UserPlus size={15} />
+                  <span>{addingGuest ? 'Adicionando...' : 'Adicionar Convidado'}</span>
+                </button>
+              </form>
 
               <div className="admin-filters" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
                 <input
