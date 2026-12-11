@@ -1802,6 +1802,228 @@
   cursor: not-allowed;
 }
 
+/* Admin Notification Center */
+.admin-notifications-panel {
+  background-color: #ffffff;
+  border: 1px solid rgba(197, 160, 89, 0.4);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: fadeIn 0.3s ease forwards;
+}
+
+.admin-notifications-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--gold-light);
+}
+
+.admin-notifications-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-notifications-title h3 {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin: 0;
+}
+
+.admin-notif-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background-color: var(--gold-primary);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.btn-dismiss-all {
+  background: transparent;
+  border: 1px solid var(--gold-light);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-dismiss-all:hover:not(:disabled) {
+  border-color: var(--gold-primary);
+  color: var(--gold-dark);
+  background-color: rgba(197, 160, 89, 0.08);
+}
+
+.admin-notifications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.admin-notification-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  background-color: var(--bg-secondary, #faf8f5);
+  border: 1px solid rgba(197, 160, 89, 0.2);
+  border-left-width: 4px;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.admin-notification-card.notif-rsvp {
+  border-left-color: var(--accent-olive);
+}
+
+.admin-notification-card.notif-gift {
+  border-left-color: var(--gold-primary);
+}
+
+.admin-notification-card:hover {
+  background-color: rgba(197, 160, 89, 0.06);
+}
+
+.admin-notification-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-notification-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.notif-rsvp .admin-notification-icon {
+  background-color: rgba(110, 130, 104, 0.14);
+  color: var(--accent-olive);
+}
+
+.notif-gift .admin-notification-icon {
+  background-color: rgba(197, 160, 89, 0.16);
+  color: var(--gold-dark);
+}
+
+.admin-notification-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.admin-notification-text {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-dark);
+  margin: 0;
+  word-break: break-word;
+}
+
+.admin-notification-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.admin-notification-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.admin-notif-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.admin-notif-badge.badge-pix {
+  background-color: rgba(110, 130, 104, 0.15);
+  color: var(--accent-olive);
+}
+
+.admin-notif-badge.badge-external {
+  background-color: rgba(197, 160, 89, 0.18);
+  color: var(--gold-dark);
+}
+
+.admin-notif-badge.badge-absent {
+  background-color: rgba(178, 59, 55, 0.1);
+  color: #b23b37;
+}
+
+.btn-dismiss-notif {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-dismiss-notif:hover:not(:disabled) {
+  background-color: rgba(217, 83, 79, 0.1);
+  border-color: rgba(217, 83, 79, 0.25);
+  color: #d9534f;
+}
+
+@media (max-width: 768px) {
+  .admin-notifications-panel {
+    padding: 16px;
+  }
+
+  .admin-notification-card {
+    padding: 12px;
+  }
+}
+
 .btn-admin-footer:hover {
   opacity: 1 !important;
   color: var(--gold-dark) !important;

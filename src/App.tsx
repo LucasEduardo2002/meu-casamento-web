@@ -23,7 +23,8 @@ import {
   RotateCcw,
   MessageSquare,
   Pencil,
-  UserPlus
+  UserPlus,
+  Bell
 } from 'lucide-react';
 import './App.css';
 import { generatePixCode } from './utils/pix';
@@ -40,6 +41,20 @@ interface GiftItem {
   buyer_phone?: string;
   payment_method?: 'pix' | 'external_purchase';
   available_quantity?: number;
+}
+
+interface AdminNotificationItem {
+  id: number;
+  type: 'rsvp_confirmed' | 'gift_claimed';
+  guest_name: string;
+  gift_name?: string | null;
+  gift_price?: number | string | null;
+  payment_method?: 'pix' | 'external_purchase' | null;
+  has_absentees?: boolean;
+  absent_names?: string | null;
+  reference_id?: number | null;
+  dismissed: boolean;
+  created_at: string;
 }
 
 export interface GuestItem {
@@ -233,6 +248,9 @@ function App() {
   const [adminPass, setAdminPass] = useState('');
   const [adminError, setAdminError] = useState('');
   const [adminRsvps, setAdminRsvps] = useState<GuestItem[]>([]);
+  const [adminNotifications, setAdminNotifications] = useState<AdminNotificationItem[]>([]);
+  const [dismissingNotifId, setDismissingNotifId] = useState<number | null>(null);
+  const [dismissingAllNotifs, setDismissingAllNotifs] = useState(false);
   const [adminTab, setAdminTab] = useState<'rsvps' | 'gifts'>('rsvps');
   const [adminSearch, setAdminSearch] = useState('');
   const [adminRsvpFilter, setAdminRsvpFilter] = useState<'all' | 'confirmed' | 'pending' | 'absentees'>('all');
@@ -768,10 +786,63 @@ function App() {
     }
   };
 
-  // Auto-fetch RSVPs if admin is logged in
+  // Fetch Active Admin Notifications
+  const fetchNotifications = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/notifications`);
+      if (response.ok) {
+        const data: AdminNotificationItem[] = await response.json();
+        setAdminNotifications(data);
+      }
+    } catch (err) {
+      console.warn('Não foi possível carregar notificações do painel.', err);
+    }
+  };
+
+  const handleDismissNotification = async (notificationId: number) => {
+    setDismissingNotifId(notificationId);
+    try {
+      const response = await fetch(`${API_BASE_URL}/notifications/${notificationId}/dismiss`, {
+        method: 'PATCH',
+      });
+      if (response.ok) {
+        setAdminNotifications(prev => prev.filter(n => n.id !== notificationId));
+      } else {
+        throw new Error('Erro ao fechar notificação.');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Não foi possível fechar a notificação.');
+    } finally {
+      setDismissingNotifId(null);
+    }
+  };
+
+  const handleDismissAllNotifications = async () => {
+    setDismissingAllNotifs(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/notifications/dismiss-all`, {
+        method: 'PATCH',
+      });
+      if (response.ok) {
+        setAdminNotifications([]);
+        showToast('Todas as notificações foram fechadas.');
+      } else {
+        throw new Error('Erro ao fechar notificações.');
+      }
+    } catch (err) {
+      console.error(err);
+      showToast('Não foi possível fechar todas as notificações.');
+    } finally {
+      setDismissingAllNotifs(false);
+    }
+  };
+
+  // Auto-fetch RSVPs and Notifications if admin is logged in
   useEffect(() => {
     if (isAdminLoggedIn) {
       fetchRsvps();
+      fetchNotifications();
     }
   }, [isAdminLoggedIn]);
 
@@ -787,6 +858,7 @@ function App() {
       setAdminError('');
       fetchRsvps();
       fetchGifts();
+      fetchNotifications();
       showToast('Login de administrador efetuado!');
     } else {
       setAdminError('Usuário ou senha incorretos.');
@@ -800,7 +872,7 @@ function App() {
   };
 
   const handleAdminRefresh = async () => {
-    await Promise.all([fetchRsvps(), fetchGifts()]);
+    await Promise.all([fetchRsvps(), fetchGifts(), fetchNotifications()]);
     showToast('Dados atualizados com sucesso!');
   };
 
@@ -816,6 +888,7 @@ function App() {
       if (response.ok) {
         showToast(`Presente "${giftName}" liberado com sucesso!`);
         fetchGifts();
+        fetchNotifications();
       } else {
         throw new Error('Erro ao liberar presente.');
       }
@@ -854,6 +927,7 @@ function App() {
       if (response.ok) {
         showToast(`Confirmação de "${name}" redefinida para pendente.`);
         fetchRsvps();
+        fetchNotifications();
       } else {
         throw new Error('Erro ao redefinir RSVP.');
       }
@@ -1189,6 +1263,27 @@ function App() {
         showToast('Por favor, insira um valor de pelo menos R$ 1,00.');
         return;
       }
+      setClaimSubmitting(true);
+      try {
+        const response = await fetch(`${API_BASE_URL}/gifts/custom-contribution`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            buyer_name: buyerName,
+            buyer_phone: buyerPhone,
+            amount: amountNum,
+          }),
+        });
+        if (response.ok) {
+          fetchGifts();
+        }
+      } catch (err) {
+        console.warn('API indisponível ao registrar contribuição livre.', err);
+      } finally {
+        setClaimSubmitting(false);
+      }
       showToast(`Obrigado pela sua contribuição de ${formatBRL(amountNum)}!`);
       setSelectedGift(null);
       setBuyerName('');
@@ -1279,6 +1374,21 @@ function App() {
     return isNaN(num) ? 'R$ 0,00' : num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   };
 
+  const formatNotificationDateTime = (isoDate: string) => {
+    const date = new Date(isoDate);
+    if (isNaN(date.getTime())) return '';
+    const day = date.toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+    const time = date.toLocaleTimeString('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    return `${day} às ${time}`;
+  };
+
 
   if (isAdminLoggedIn) {
     return (
@@ -1299,6 +1409,95 @@ function App() {
         </header>
 
         <div className="admin-content">
+          {adminNotifications.length > 0 && (
+            <section className="admin-notifications-panel" aria-label="Notificações recentes">
+              <div className="admin-notifications-header">
+                <div className="admin-notifications-title">
+                  <Bell size={18} color="var(--gold-primary)" />
+                  <h3>Novas Notificações</h3>
+                  <span className="admin-notif-count">{adminNotifications.length}</span>
+                </div>
+                {adminNotifications.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn-dismiss-all"
+                    onClick={handleDismissAllNotifications}
+                    disabled={dismissingAllNotifs}
+                  >
+                    {dismissingAllNotifs ? 'Fechando...' : 'Fechar todas'}
+                  </button>
+                )}
+              </div>
+
+              <div className="admin-notifications-list">
+                {adminNotifications.map(notif => (
+                  <div
+                    key={notif.id}
+                    className={`admin-notification-card ${notif.type === 'rsvp_confirmed' ? 'notif-rsvp' : 'notif-gift'}`}
+                  >
+                    <div className="admin-notification-main">
+                      <div className="admin-notification-icon" aria-hidden="true">
+                        {notif.type === 'rsvp_confirmed' ? <UserCheck size={16} /> : <Gift size={16} />}
+                      </div>
+
+                      <div className="admin-notification-body">
+                        {notif.type === 'rsvp_confirmed' ? (
+                          <p className="admin-notification-text">
+                            <strong>{notif.guest_name}</strong> confirmou presença.
+                          </p>
+                        ) : (
+                          <p className="admin-notification-text">
+                            <strong>{notif.guest_name}</strong> reservou{' '}
+                            <strong>{notif.gift_name || 'um presente'}</strong>
+                            {notif.gift_price !== null && notif.gift_price !== undefined && Number(notif.gift_price) > 0 && (
+                              <span> ({formatBRL(notif.gift_price)})</span>
+                            )}
+                            .
+                          </p>
+                        )}
+
+                        <div className="admin-notification-meta">
+                          <span className="admin-notification-time">
+                            <Clock size={12} />
+                            {formatNotificationDateTime(notif.created_at)}
+                          </span>
+
+                          {notif.type === 'rsvp_confirmed' && notif.has_absentees && (
+                            <span
+                              className="admin-notif-badge badge-absent"
+                              title={notif.absent_names ? `Não poderá comparecer: ${notif.absent_names}` : 'Informou ausentes'}
+                            >
+                              Com ausentes{notif.absent_names ? `: ${notif.absent_names}` : ''}
+                            </span>
+                          )}
+
+                          {notif.type === 'gift_claimed' && (
+                            <span
+                              className={`admin-notif-badge ${notif.payment_method === 'pix' ? 'badge-pix' : 'badge-external'}`}
+                            >
+                              Modalidade: {notif.payment_method === 'pix' ? 'PIX' : 'Loja Externa'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-dismiss-notif"
+                      onClick={() => handleDismissNotification(notif.id)}
+                      disabled={dismissingNotifId === notif.id || dismissingAllNotifs}
+                      title="Fechar notificação"
+                      aria-label="Fechar notificação"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <div className="admin-tabs">
             <button
               className={`admin-tab ${adminTab === 'rsvps' ? 'active' : ''}`}
